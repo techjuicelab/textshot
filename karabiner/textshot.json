@@ -1,0 +1,31 @@
+{
+    "title": "TextShot",
+    "rules": [
+        {
+            "description": "TextShot: cmd+shift+1 captures a region and copies the recognised text (Korean + English + code)",
+            "manipulators": [
+                {
+                    "type": "basic",
+                    "from": {
+                        "key_code": "1",
+                        "modifiers": { "mandatory": ["command", "shift"] }
+                    },
+                    "to": [{ "shell_command": "open -gn \"$HOME/Applications/TextShot.app\"" }]
+                }
+            ]
+        },
+        {
+            "description": "TextShot: opt+cmd+shift+1 captures a region and pastes the text into the frontmost app",
+            "manipulators": [
+                {
+                    "type": "basic",
+                    "from": {
+                        "key_code": "1",
+                        "modifiers": { "mandatory": ["command", "shift", "option"] }
+                    },
+                    "to": [{ "shell_command": "open -gn \"$HOME/Applications/TextShot.app\" --args --paste" }]
+                }
+            ]
+        }
+    ]
+}
