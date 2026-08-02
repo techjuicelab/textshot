@@ -1,7 +1,13 @@
-# TextShot
+<p align="center">
+  <img src="icon.png" width="180" alt="TextShot icon">
+</p>
 
-화면 영역을 드래그하면 **인식된 텍스트가 곧바로 클립보드에 복사되는** macOS 도구.
-한국어·영어가 섞인 문서와 코드 스크린샷에 맞춰 튜닝돼 있다.
+<h1 align="center">TextShot</h1>
+
+<p align="center">
+  화면 영역을 드래그하면 <b>인식된 텍스트가 곧바로 클립보드에</b>.<br>
+  한국어·영어가 섞인 문서와 코드 스크린샷에 맞춰 튜닝된 macOS 도구.
+</p>
 
 ```
 ⌘⇧1        영역 드래그 → 텍스트 복사

@@ -1,7 +1,13 @@
-# TextShot
+<p align="center">
+  <img src="icon.png" width="180" alt="TextShot icon">
+</p>
 
-Drag a region of the screen and the **recognised text lands on the clipboard**.
-Tuned for documents that mix Korean and English, and for code screenshots.
+<h1 align="center">TextShot</h1>
+
+<p align="center">
+  Drag a region of the screen and the <b>recognised text lands on the clipboard</b>.<br>
+  Tuned for documents that mix Korean and English, and for code screenshots.
+</p>
 
 ```
 ⌘⇧1        drag a region → text copied
