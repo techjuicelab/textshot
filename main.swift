@@ -22,6 +22,13 @@ import AppKit
 import ApplicationServices
 import Vision
 
+// Sparkle is embedded by build.sh. Guarded so that a build without it — no
+// network on a first build, or a deliberately stripped-down one — still
+// compiles, just without update checking.
+#if canImport(Sparkle)
+import Sparkle
+#endif
+
 // MARK: - configuration
 
 let appID = "com.techjuicelab.textshot"
@@ -56,6 +63,93 @@ func fail(_ msg: String) -> Never {
     exit(1)
 }
 
+// MARK: - updates
+
+#if canImport(Sparkle)
+/// Sparkle relaunches the application after installing an update, which assumes
+/// the app is something the user had open and wants back. TextShot is not: it is
+/// a short-lived capture tool, and a relaunch with no arguments means the
+/// region-capture crosshair takes over the screen the moment the update lands.
+/// There is nothing to restore, so decline the relaunch and let the next hotkey
+/// press start the new version.
+final class UpdaterRelaunchPolicy: NSObject, SPUUpdaterDelegate {
+    func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool { false }
+}
+
+/// TextShot has no resident process: every invocation captures, copies and
+/// exits within a couple of seconds, and there is no menu bar host to hang a
+/// "Check for Updates…" item on. So the updater lives in the two places the app
+/// does own a run loop — the confirmation HUD, which gives the scheduled
+/// background check its daily chance, and `--check-updates`, the explicit
+/// user-driven entry point.
+final class UpdaterHost {
+    private static var instance: UpdaterHost?
+
+    /// Sparkle reads its feed from the running bundle's Info.plist; started
+    /// outside a bundle (the bare binary on a PATH, say) it would put up an
+    /// "improperly configured" alert instead of quietly doing nothing. Only
+    /// wake it where it can actually work.
+    @discardableResult
+    static func start() -> UpdaterHost? {
+        if let instance { return instance }
+        guard Bundle.main.bundleURL.pathExtension == "app",
+              Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return nil }
+        let host = UpdaterHost()
+        instance = host
+        return host
+    }
+
+    /// The host, but only if one was already started — callers that must not
+    /// wake the updater themselves (the HUD's exit path) use this.
+    static var current: UpdaterHost? { instance }
+
+    // Sparkle holds its delegate weakly, so the policy has to be owned here or
+    // it deallocates immediately and the relaunch happens after all.
+    private let relaunchPolicy: UpdaterRelaunchPolicy
+
+    // Started on creation rather than lazily: the scheduled background check
+    // only runs while the updater is alive, which here is a few seconds per
+    // launch.
+    private let updaterController: SPUStandardUpdaterController
+
+    private init() {
+        let policy = UpdaterRelaunchPolicy()
+        relaunchPolicy = policy
+        updaterController = SPUStandardUpdaterController(
+            startingUpdater: true, updaterDelegate: policy, userDriverDelegate: nil)
+    }
+
+    /// True while Sparkle is checking, asking or downloading. Exiting under it
+    /// would abandon the update mid-flight.
+    var isBusy: Bool { updaterController.updater.sessionInProgress }
+
+    func checkForUpdates() {
+        // LSUIElement app: Sparkle's progress and release-notes windows would
+        // otherwise open behind whatever the user is working in.
+        NSApp.activate(ignoringOtherApps: true)
+        updaterController.checkForUpdates(nil)
+    }
+
+    /// Hand the process over to Sparkle: quit once it has nothing in flight,
+    /// and never before. `grace` keeps us alive long enough for a check to
+    /// start; `limit` is a backstop so a wedged session cannot strand a
+    /// process the user cannot see.
+    func exitWhenIdle(grace: TimeInterval, limit: TimeInterval) {
+        let started = Date()
+        let timer = Timer(timeInterval: 0.5, repeats: true) { _ in
+            let elapsed = Date().timeIntervalSince(started)
+            if elapsed < limit, self.isBusy || elapsed < grace { return }
+            exit(0)
+        }
+        // .common, not the .default that `Timer.scheduledTimer` would give us:
+        // Sparkle's alerts run the run loop in a modal mode, and a default-mode
+        // timer does not fire there. `limit` is meant to bound the process's
+        // whole lifetime, so it has to keep counting while a dialog is up.
+        RunLoop.main.add(timer, forMode: .common)
+    }
+}
+#endif
+
 // MARK: - arguments
 
 enum Source { case region, window, screen, file(String), clipboard }
@@ -73,6 +167,7 @@ var autoPaste = false
 var keepDir: String?
 var timeout: Double = 300
 var selfTest = false
+var checkUpdates = false
 
 var argIt = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = argIt.next() {
@@ -98,6 +193,7 @@ while let arg = argIt.next() {
         keepDir = d
     case "--timeout":    timeout = Double(argIt.next() ?? "") ?? 300
     case "--self-test":  selfTest = true
+    case "--check-updates": checkUpdates = true
     case "-h", "--help":
         print("""
         textshot — OCR a screen region straight to the clipboard (Korean + English + code)
@@ -117,6 +213,9 @@ while let arg = argIt.next() {
           --hud/--no-hud  force the on-screen confirmation on or off
           --keep <dir>    keep the captured PNG in <dir>
           --self-test     print diagnostics and exit
+          --check-updates check for a new version now (there is no menu bar to
+                          hang this on; otherwise it happens once a day, in the
+                          background, while a capture's HUD is on screen)
         """)
         exit(0)
     default: fail("unknown flag: \(arg)")
@@ -141,6 +240,29 @@ if selfTest {
     print("screen recording:  \(CGPreflightScreenCaptureAccess() ? "granted" : "NOT granted")")
     print("accessibility:     \(AXIsProcessTrusted() ? "granted" : "NOT granted")")
     exit(0)
+}
+
+if checkUpdates {
+    #if canImport(Sparkle)
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    guard let updater = UpdaterHost.start() else {
+        fail("update checking needs TextShot to run from inside TextShot.app")
+    }
+    // Start the check from the run loop, not before it: Sparkle puts up real
+    // windows and wants a launched application under them.
+    DispatchQueue.main.async {
+        updater.checkForUpdates()
+        // Sparkle owns the process from here; leave once it has nothing in
+        // flight. The grace period covers the appcast fetch, before which
+        // there is no session to wait on yet.
+        updater.exitWhenIdle(grace: 5, limit: 3600)
+    }
+    app.run()
+    exit(0)
+    #else
+    fail("this build has no updater — Sparkle was not embedded at build time")
+    #endif
 }
 
 // MARK: - acquire the image

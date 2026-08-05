@@ -130,7 +130,12 @@ textshot [옵션]
   --hud/--no-hud  화면 확인 표시 강제 on/off
   --keep <디렉터리> 캡처한 PNG 보관
   --self-test     진단 출력
+  --check-updates 지금 새 버전 확인
 ```
+
+TextShot은 [Sparkle](https://sparkle-project.org)로 스스로 업데이트한다. "업데이트
+확인…"을 걸어 둘 메뉴 막대 항목이 없으므로, 확인은 하루 한 번 백그라운드에서 —
+캡처 후 확인 HUD가 떠 있는 동안 — 돌거나 `--check-updates`로 직접 실행한다.
 
 터미널에서 쓰려면:
 

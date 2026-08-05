@@ -132,7 +132,13 @@ textshot [options]
   --hud/--no-hud  force the on-screen confirmation on or off
   --keep <dir>    keep the captured PNG
   --self-test     print diagnostics
+  --check-updates check for a new version now
 ```
+
+TextShot updates itself through [Sparkle](https://sparkle-project.org). There is
+no menu bar item to hang a "Check for Updates…" command on, so the check runs in
+the background once a day — while a capture's confirmation HUD is on screen —
+or on demand with `--check-updates`.
 
 To use it from a shell:
 

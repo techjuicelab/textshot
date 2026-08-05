@@ -8,9 +8,33 @@
 import AppKit
 
 enum HUD {
+    /// The dwell below is the whole lifetime of a TextShot process, and that is
+    /// shorter than an update check. Quitting on schedule would cut Sparkle off
+    /// mid-fetch, or close its window under the user, so hand the process over
+    /// to the updater whenever it has something in flight instead.
+    private static var handedOver = false
+
+    private static func finish() {
+        #if canImport(Sparkle)
+        if !handedOver, let updater = UpdaterHost.current, updater.isBusy {
+            handedOver = true
+            updater.exitWhenIdle(grace: 0, limit: 600)
+        }
+        if handedOver { return }
+        #endif
+        exit(0)
+    }
+
     static func show(title: String, body: String?, ok: Bool) -> Never {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
+
+        // This is the only run loop TextShot ever runs — captures are otherwise
+        // straight-line work that exits — so the scheduled background update
+        // check gets its chance here, once a day, while the HUD is on screen.
+        #if canImport(Sparkle)
+        UpdaterHost.start()
+        #endif
 
         let icon = NSImageView()
         icon.image = NSImage(systemSymbolName: ok ? "checkmark.circle.fill"
@@ -78,11 +102,11 @@ enum HUD {
                 ctx.duration = 0.35
                 panel.animator().alphaValue = 0
             } completionHandler: {
-                exit(0)
+                finish()
             }
         }
         // Never let a stuck animation keep the process alive.
-        DispatchQueue.main.asyncAfter(deadline: .now() + dwell + 2.0) { exit(0) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + dwell + 2.0) { finish() }
 
         app.run()
         exit(0)
