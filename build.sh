@@ -102,8 +102,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleIdentifier</key><string>com.techjuicelab.textshot</string>
 	<key>CFBundleName</key><string>TextShot</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.1</string>
-	<key>CFBundleVersion</key><string>2</string>
+	<key>CFBundleShortVersionString</key><string>1.2</string>
+	<key>CFBundleVersion</key><string>3</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSUIElement</key><true/>
@@ -118,6 +118,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 	<key>SUPublicEDKey</key><string>Efqk/yyyq+Br71amu6/POKoiYz6RH4cpOhE7cpva94Q=</string>
 	<key>SUEnableAutomaticChecks</key><true/>
 	<key>SUScheduledCheckInterval</key><integer>86400</integer>
+	<!-- Silent automatic installs. This app is hotkey-launched, lives for one
+	     capture and owns no persistent UI, so there is nowhere to hang an
+	     update button. Sparkle downloads a found update in the background
+	     during a run (the handover logic already keeps the process alive while
+	     a session is in flight) and installs it after exit; relaunch is
+	     disabled. The --check-updates mode remains for checking on demand. -->
+	<key>SUAutomaticallyUpdate</key><true/>
 </dict>
 </plist>
 PLIST
