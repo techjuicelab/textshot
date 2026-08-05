@@ -89,7 +89,7 @@ misread `--`, but in a Korean comment it is legitimate punctuation.
 ```
 
 Builds a universal binary, ad-hoc signs it, and installs
-`~/Applications/TextShot.app`. No dependencies; Command Line Tools are enough.
+`/Applications/TextShot.app`. No dependencies; Command Line Tools are enough.
 
 Hotkeys ship as a Karabiner-Elements rule:
 
@@ -143,7 +143,7 @@ or on demand with `--check-updates`.
 To use it from a shell:
 
 ```bash
-ln -sf "$HOME/Applications/TextShot.app/Contents/MacOS/TextShot" ~/.local/bin/textshot
+ln -sf "/Applications/TextShot.app/Contents/MacOS/TextShot" ~/.local/bin/textshot
 ```
 
 > Invoking the binary directly makes the *terminal* the owner of the Screen
@@ -163,7 +163,7 @@ defaults write com.techjuicelab.textshot languages -array ko-KR en-US ja-JP
 **Alfred** — attach a Hotkey trigger or Keyword input to a Run Script action:
 
 ```bash
-open -gn "$HOME/Applications/TextShot.app"
+open -gna TextShot
 ```
 
 **Shortcuts** — a "Run Shell Script" action with the same command, then assign a
@@ -191,7 +191,7 @@ Runs are logged to `/tmp/textshot.log`.
 ## Uninstall
 
 ```sh
-rm -rf ~/Applications/TextShot.app
+rm -rf /Applications/TextShot.app ~/Applications/TextShot.app
 rm -f  ~/.config/karabiner/assets/complex_modifications/textshot.json
 defaults delete com.techjuicelab.textshot 2>/dev/null
 ```

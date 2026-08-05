@@ -85,7 +85,7 @@ TextShot이 좌표에서 복원한다.
 ./build.sh
 ```
 
-유니버설 바이너리를 만들어 ad-hoc 서명 후 `~/Applications/TextShot.app`에 설치한다.
+유니버설 바이너리를 만들어 ad-hoc 서명 후 `/Applications/TextShot.app`에 설치한다.
 의존성 없음. Xcode 없이 Command Line Tools만으로 빌드된다.
 
 핫키는 Karabiner-Elements 룰로 제공된다.
@@ -140,7 +140,7 @@ TextShot은 [Sparkle](https://sparkle-project.org)로 스스로 업데이트한�
 터미널에서 쓰려면:
 
 ```bash
-ln -sf "$HOME/Applications/TextShot.app/Contents/MacOS/TextShot" ~/.local/bin/textshot
+ln -sf "/Applications/TextShot.app/Contents/MacOS/TextShot" ~/.local/bin/textshot
 ```
 
 > 단, 터미널에서 직접 실행하면 화면 기록 권한 주체가 터미널이 된다.
@@ -159,7 +159,7 @@ defaults write com.techjuicelab.textshot languages -array ko-KR en-US ja-JP
 **Alfred** — Hotkey 트리거 또는 Keyword 입력을 Run Script에 연결:
 
 ```bash
-open -gn "$HOME/Applications/TextShot.app"
+open -gna TextShot
 ```
 
 **단축어(Shortcuts)** — "셸 스크립트 실행" 액션에 같은 명령을 넣고
@@ -187,7 +187,7 @@ Vision 자체의 한계라 후처리로 고칠 수 없는 것들:
 ## 제거
 
 ```sh
-rm -rf ~/Applications/TextShot.app
+rm -rf /Applications/TextShot.app ~/Applications/TextShot.app
 rm -f  ~/.config/karabiner/assets/complex_modifications/textshot.json
 defaults delete com.techjuicelab.textshot 2>/dev/null
 ```

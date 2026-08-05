@@ -169,38 +169,63 @@ if [ -d "$APP/Contents/Frameworks/Sparkle.framework" ]; then
 fi
 codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$APP"
 
-# Install to ~/Applications and register with LaunchServices.
-#
+# Install and register with LaunchServices. /Applications is the expected home
+# for an app and needs no sudo for admin users; fall back to ~/Applications on
+# a locked-down machine. Override with: TEXTSHOT_INSTALL_DIR=~/Applications ./build.sh
+INSTALL_DIR="${TEXTSHOT_INSTALL_DIR:-}"
+if [ -z "$INSTALL_DIR" ]; then
+  if [ -w /Applications ]; then
+    INSTALL_DIR=/Applications
+  else
+    INSTALL_DIR="$HOME/Applications"
+  fi
+fi
+INSTALL_DIR="${INSTALL_DIR%/}"
+INSTALLED="$INSTALL_DIR/$APP"
+
 # TCC keys its grants on the app's *designated requirement*, not its CDHash. Under
 # a stable signing identity the requirement is "identifier + this certificate", so
 # it survives a rebuild and the grants come with it; only the ad-hoc fallback bakes
 # the CDHash into the requirement and invalidates them on every code change.
 # Comparing CDHashes here would therefore throw away working permissions on every
-# signed rebuild, so compare what TCC actually compares.
-INSTALLED="$HOME/Applications/$APP"
+# signed rebuild, so compare what TCC actually compares — reading the old copy
+# from whichever Applications folder holds it, since grants also survive a move.
 NEW_REQUIREMENT=$(codesign -d -r- "$APP" 2>&1 | sed -n 's/^.*designated => //p')
-OLD_REQUIREMENT=$(codesign -d -r- "$INSTALLED" 2>&1 | sed -n 's/^.*designated => //p')
+OLD_REQUIREMENT=""
+for existing in "$INSTALLED" "/Applications/$APP" "$HOME/Applications/$APP"; do
+  [ -e "$existing" ] || continue
+  OLD_REQUIREMENT=$(codesign -d -r- "$existing" 2>&1 | sed -n 's/^.*designated => //p')
+  if [ -z "$OLD_REQUIREMENT" ]; then
+    # Never treat an unreadable installed signature as an identity match.
+    OLD_REQUIREMENT="<unreadable-installed-requirement>"
+  fi
+  break
+done
 if [ -z "$NEW_REQUIREMENT" ]; then
   echo "error:     could not read the new app's signing requirement" >&2
   exit 1
 fi
-if [ -e "$INSTALLED" ] && [ -z "$OLD_REQUIREMENT" ]; then
-  # Never treat an unreadable installed signature as an identity match.
-  OLD_REQUIREMENT="<unreadable-installed-requirement>"
-fi
-mkdir -p "$HOME/Applications"
-rm -rf "$HOME/Applications/$APP"
-ditto "$APP" "$HOME/Applications/$APP"
+mkdir -p "$INSTALL_DIR"
+rm -rf "$INSTALLED"
+ditto "$APP" "$INSTALLED"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-[ -x "$LSREGISTER" ] && "$LSREGISTER" -f "$HOME/Applications/$APP" || true
+[ -x "$LSREGISTER" ] && "$LSREGISTER" -f "$INSTALLED" || true
 
-# Keep exactly one registered copy: unregister and remove the build-tree
-# bundle so `open -a TextShot` (and TCC identity) can never resolve ambiguously.
+# Keep exactly one registered copy: unregister and remove the build-tree bundle
+# and any copy left at the other Applications location, so `open -a TextShot`
+# (and the TCC identity) can never resolve ambiguously.
 [ -x "$LSREGISTER" ] && "$LSREGISTER" -f -u "$PWD/$APP" || true
 rm -rf "$APP"
+for other in /Applications "$HOME/Applications"; do
+  [ "$other" = "$INSTALL_DIR" ] && continue
+  [ -e "$other/$APP" ] || continue
+  [ -x "$LSREGISTER" ] && "$LSREGISTER" -f -u "$other/$APP" || true
+  rm -rf "$other/$APP"
+  echo "cleanup:   removed the earlier install at $other/$APP"
+done
 
-echo "installed: $HOME/Applications/$APP"
-echo "launch:    open -gn \"\$HOME/Applications/$APP\""
+echo "installed: $INSTALLED"
+echo "launch:    open -gna TextShot"
 
 # When the requirement changes the old grants are dead but System Settings still
 # shows them enabled, which reads as "permission granted, app broken". Reset our
