@@ -3,6 +3,15 @@
     <channel>
         <title>TextShot</title>
         <item>
+            <title>1.2</title>
+            <pubDate>Thu, 06 Aug 2026 02:45:08 +0900</pubDate>
+            <link>https://github.com/techjuicelab/textshot</link>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>1.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/techjuicelab/textshot/releases/download/v1.2/TextShot-1.2.zip" length="3008253" type="application/octet-stream" sparkle:edSignature="SIJPzaqvegk2C4VJbEPFS38+73l9uvxNJqzLj54OXQB9TaXzC1dadzKBWXewjk1htL5VDcH4FZszAi0/rXByCw=="/>
+        </item>
+        <item>
             <title>1.1</title>
             <pubDate>Thu, 06 Aug 2026 01:38:36 +0900</pubDate>
             <link>https://github.com/techjuicelab/textshot</link>
