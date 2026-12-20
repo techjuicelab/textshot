@@ -88,8 +88,13 @@ misread `--`, but in a Korean comment it is legitimate punctuation.
 ./build.sh
 ```
 
-Builds a universal binary, ad-hoc signs it, and installs
-`/Applications/TextShot.app`. No dependencies; Command Line Tools are enough.
+Builds a universal binary, signs it, and installs `/Applications/TextShot.app`
+(`~/Applications` if `/Applications` is not writable; override with
+`TEXTSHOT_INSTALL_DIR`). Command Line Tools are enough. The only download is the
+[Sparkle](https://sparkle-project.org) 2.9.5 updater, checked against a pinned
+SHA-256; offline, the build still succeeds without the updater. Signing uses the
+keychain identity `TechJuice Local Code Signing` (or `CODESIGN_IDENTITY`) when
+it exists, ad-hoc otherwise.
 
 Hotkeys ship as a Karabiner-Elements rule:
 
@@ -108,7 +113,9 @@ First run asks for **Screen Recording** (System Settings → Privacy & Security 
 Screen & System Audio Recording). `⌥⌘⇧1` also needs **Accessibility**.
 
 Ad-hoc re-signing changes the code hash and silently invalidates existing TCC
-grants, so `build.sh` resets them — but only when the binary actually changed.
+grants, so `build.sh` resets them — but only when the signing requirement
+actually changed (with ad-hoc, any code change; with a stable identity, the
+grants survive rebuilds).
 
 ---
 
@@ -138,7 +145,9 @@ textshot [options]
 TextShot updates itself through [Sparkle](https://sparkle-project.org). There is
 no menu bar item to hang a "Check for Updates…" command on, so the check runs in
 the background once a day — while a capture's confirmation HUD is on screen —
-or on demand with `--check-updates`.
+or on demand with `--check-updates`. The feed is this repository's
+`appcast.xml`; a found update is downloaded in the background and installed
+silently after TextShot exits, without relaunching it.
 
 To use it from a shell:
 

@@ -85,8 +85,13 @@ TextShot이 좌표에서 복원한다.
 ./build.sh
 ```
 
-유니버설 바이너리를 만들어 ad-hoc 서명 후 `/Applications/TextShot.app`에 설치한다.
-의존성 없음. Xcode 없이 Command Line Tools만으로 빌드된다.
+유니버설 바이너리를 만들어 서명 후 `/Applications/TextShot.app`에 설치한다
+(`/Applications`에 쓸 수 없으면 `~/Applications`, `TEXTSHOT_INSTALL_DIR`로 지정 가능).
+Xcode 없이 Command Line Tools만으로 빌드된다. 내려받는 것은
+[Sparkle](https://sparkle-project.org) 2.9.5 업데이트 프레임워크 하나뿐이고 고정된
+SHA-256으로 검증한다. 오프라인이면 업데이트 기능 없이 빌드된다. 키체인에
+`TechJuice Local Code Signing`(또는 `CODESIGN_IDENTITY`) 서명 인증서가 있으면 그것으로,
+없으면 ad-hoc으로 서명한다.
 
 핫키는 Karabiner-Elements 룰로 제공된다.
 
@@ -106,7 +111,9 @@ cp karabiner/textshot.json ~/.config/karabiner/assets/complex_modifications/
 `⌥⌘⇧1`(붙여넣기)를 쓰려면 **손쉬운 사용** 권한도 필요하다.
 
 `build.sh`는 바이너리가 바뀌면 ad-hoc 서명 해시가 달라져 기존 권한이 조용히
-무효화되므로, 변경이 있을 때만 TCC 기록을 리셋해 다음 실행에서 다시 묻게 한다.
+무효화되므로, 서명 요구사항(designated requirement)이 바뀌었을 때만 TCC 기록을 리셋해
+다음 실행에서 다시 묻게 한다. ad-hoc이면 코드가 바뀔 때마다, 고정 인증서면 재빌드해도
+권한이 유지된다.
 
 ---
 
@@ -136,6 +143,8 @@ textshot [옵션]
 TextShot은 [Sparkle](https://sparkle-project.org)로 스스로 업데이트한다. "업데이트
 확인…"을 걸어 둘 메뉴 막대 항목이 없으므로, 확인은 하루 한 번 백그라운드에서 —
 캡처 후 확인 HUD가 떠 있는 동안 — 돌거나 `--check-updates`로 직접 실행한다.
+피드는 이 저장소의 `appcast.xml`이고, 새 버전은 백그라운드에서 내려받아 TextShot이
+끝난 뒤 조용히 설치한다(다시 실행하지는 않는다).
 
 터미널에서 쓰려면:
 
